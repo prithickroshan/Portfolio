@@ -79,8 +79,11 @@ function validatePdfBuffer(buffer, mimeType, filename) {
   return null;
 }
 
-async function getBlobStore() {
-  const { getStore } = require('@netlify/blobs');
+async function getBlobStore(event) {
+  const { connectLambda, getStore } = require('@netlify/blobs');
+  if (event && event.blobs) {
+    connectLambda(event);
+  }
   return getStore({ name: 'private-resumes', consistency: 'strong' });
 }
 
@@ -204,13 +207,13 @@ exports.handler = async (event) => {
   }
 
   if (method === 'POST' && rawPath === '/api/admin/login') {
-    const expected = process.env.ADMIN_PASSWORD || '';
-    if (!expected) return json(500, { error: 'ADMIN_PASSWORD is not configured.' });
     let body = {};
     try { body = JSON.parse(event.body || '{}'); } catch {}
     if (!body.email || !isAuthorizedEmail(body.email)) {
       return json(403, { error: ACCESS_DENIED_MSG }, { 'Set-Cookie': makeCookie(COOKIE_NAME, '', 0) });
     }
+    const expected = process.env.ADMIN_PASSWORD || '';
+    if (!expected) return json(500, { error: 'ADMIN_PASSWORD is not configured.' });
     if (!body.password || !safeTimingEqual(body.password, expected)) {
       return json(401, { error: 'Invalid credentials.' });
     }
@@ -222,9 +225,8 @@ exports.handler = async (event) => {
     return json(200, { ok: true }, { 'Set-Cookie': makeCookie(COOKIE_NAME, '', 0) });
   }
 
-  const blobStore = await getBlobStore();
-
   if (method === 'GET' && rawPath === '/api/resume/download') {
+    const blobStore = await getBlobStore(event);
     const meta = await readMeta(blobStore);
     if (!meta.published) return json(404, { error: 'No published resume is available yet.' });
     const data = await blobStore.get(meta.published.storageKey, { type: 'arrayBuffer' });
@@ -244,6 +246,7 @@ exports.handler = async (event) => {
   if (rawPath.startsWith('/api/admin/')) {
     if (!auth.valid) return json(401, { error: 'Unauthorized' });
     if (!auth.authorized) return json(403, { error: ACCESS_DENIED_MSG });
+    const blobStore = await getBlobStore(event);
     const meta = await readMeta(blobStore);
 
     if (method === 'GET' && rawPath === '/api/admin/status') return json(200, meta);
