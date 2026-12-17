@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Resume Management — Admin</title>
+<title>Portfolio CMS — Admin</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -16,7 +16,7 @@
     -webkit-font-smoothing: antialiased;
   }
   body { min-height: 100dvh; padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2.5rem); }
-  .wrap { max-width: 920px; margin: 0 auto; width: 100%; }
+  .wrap { max-width: 1040px; margin: 0 auto; width: 100%; }
 
   /* ─── HEADER & MOBILE HAMBURGER NAV ─── */
   .topbar {
@@ -33,7 +33,17 @@
   }
   .brand h1 { font-size: clamp(1.15rem, 3.5vw, 1.35rem); font-weight: 600; line-height: 1.25; }
   .brand .sub { font-size: 0.82rem; color: #9BA3B0; }
-  .nav-actions { display: flex; gap: 0.65rem; align-items: center; }
+  .nav-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .nav-tab {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: 8px 14px; border-radius: 6px;
+    font-size: 0.85rem; font-weight: 500; cursor: pointer; text-decoration: none;
+    border: 1px solid transparent; background: transparent; color: #9BA3B0;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: #F1F3F5; background: rgba(255,255,255,0.04); }
+  .nav-tab.active { color: #F1F3F5; background: #151921; border-color: rgba(255,255,255,0.12); }
+
   .hamburger {
     display: none;
     width: 44px; height: 44px;
@@ -63,7 +73,7 @@
     margin-bottom: 1.25rem;
     width: 100%;
   }
-  .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.65rem; color: #F1F3F5; }
+  .panel h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.65rem; color: #F1F3F5; }
   .meta {
     font-size: 0.86rem; color: #9BA3B0; margin-bottom: 1rem;
     word-break: break-word; overflow-wrap: anywhere;
@@ -73,7 +83,7 @@
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     min-height: 44px;
-    padding: 10px 16px; border-radius: 6px; font-size: 0.875rem;
+    padding: 9px 15px; border-radius: 6px; font-size: 0.86rem;
     font-weight: 500; cursor: pointer; text-decoration: none;
     border: 1px solid rgba(255,255,255,0.12); background: #1A1F29; color: #F1F3F5;
     white-space: nowrap;
@@ -81,11 +91,84 @@
   .btn:hover { border-color: rgba(255,255,255,0.25); }
   .btn-primary { background: #F1F3F5; color: #0B0D10; border-color: #F1F3F5; font-weight: 600; }
   .btn-danger { color: #F87171; border-color: rgba(248,113,113,0.3); }
+  .btn-sm { min-height: 38px; padding: 6px 11px; font-size: 0.8rem; }
 
   .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-  .upload-form {
-    display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem; margin-bottom: 1.25rem;
   }
+  .stat-card {
+    background: #151921; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 1.15rem;
+  }
+  .stat-val { font-size: 1.6rem; font-weight: 700; color: #F1F3F5; line-height: 1.2; }
+  .stat-lbl { font-size: 0.8rem; color: #9BA3B0; margin-top: 0.25rem; }
+
+  /* ─── CMS TOOLBAR & CARDS ─── */
+  .cms-toolbar {
+    display: flex; flex-wrap: wrap; gap: 0.75rem;
+    align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .cms-filters { display: flex; flex-wrap: wrap; gap: 0.65rem; flex: 1 1 320px; }
+  input[type="text"], input[type="url"], input[type="number"], select, textarea {
+    width: 100%; min-height: 44px; padding: 9px 12px;
+    border-radius: 6px; background: #0B0D10; color: #F1F3F5;
+    border: 1px solid rgba(255,255,255,0.12); font-size: 0.95rem;
+    font-family: inherit;
+  }
+  textarea { min-height: 86px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #60A5FA; }
+  .cms-filters input { flex: 1 1 200px; }
+  .cms-filters select { width: auto; min-width: 140px; }
+
+  .cms-list { display: flex; flex-direction: column; gap: 0.9rem; }
+  .cms-card {
+    background: #11141A; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 1.15rem;
+    display: flex; flex-direction: column; gap: 0.75rem;
+  }
+  .cms-card-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 0.75rem; flex-wrap: wrap;
+  }
+  .cms-card-title { font-size: 1.02rem; font-weight: 600; color: #F1F3F5; }
+  .badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .badge {
+    font-size: 0.72rem; font-weight: 500; padding: 2px 8px;
+    border-radius: 5px; border: 1px solid rgba(255,255,255,0.12);
+    color: #9BA3B0; background: #151921;
+  }
+  .badge.pub { color: #34D399; border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
+  .badge.draft { color: #FBBF24; border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.08); }
+  .badge.feat { color: #60A5FA; border-color: rgba(96,165,250,0.35); background: rgba(96,165,250,0.1); }
+  .cms-desc { font-size: 0.87rem; color: #9BA3B0; word-break: break-word; }
+  .cms-tech { font-size: 0.78rem; color: #6B7280; font-family: monospace; word-break: break-word; }
+  .cms-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06); }
+
+  /* ─── PROJECT FORM & PREVIEW ─── */
+  .form-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .form-full { grid-column: 1 / -1; }
+  .field label { display: block; font-size: 0.82rem; color: #9BA3B0; margin-bottom: 0.35rem; }
+  .check-row { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.9rem; }
+  .check-row input { width: 18px; height: 18px; min-height: auto; }
+  .thumb-preview {
+    margin-top: 0.5rem; max-width: 240px; max-height: 150px;
+    border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);
+    object-fit: cover; display: none;
+  }
+  .preview-card-box {
+    margin-top: 1rem; padding: 1.25rem; border-radius: 10px;
+    background: #0B0D10; border: 1px solid rgba(96,165,250,0.3);
+    display: none;
+  }
+
+  /* ─── RESUME UPLOAD & ARCHIVE ─── */
+  .upload-form { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
   input[type="file"] {
     font-size: 0.875rem; color: #9BA3B0;
     max-width: 100%; min-height: 44px;
@@ -94,21 +177,16 @@
   }
   .status-msg { font-size: 0.85rem; margin-top: 0.75rem; color: #60A5FA; word-break: break-word; }
   .status-msg.err { color: #F87171; }
-
   .preview-wrap { margin-top: 1rem; width: 100%; }
   iframe {
-    width: 100%;
-    height: clamp(300px, 55vh, 520px);
+    width: 100%; height: clamp(300px, 55vh, 520px);
     border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 8px;
-    background: #0B0D10;
-    display: block;
+    border-radius: 8px; background: #0B0D10; display: block;
   }
   .preview-fallback {
     display: inline-block; margin-top: 0.6rem;
     font-size: 0.82rem; color: #60A5FA; text-decoration: none;
   }
-
   .archive-list { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; }
   .archive-item {
     display: flex; justify-content: space-between; align-items: center;
@@ -117,17 +195,30 @@
     font-size: 0.85rem; flex-wrap: wrap; gap: 0.75rem;
   }
   .archive-info { flex: 1 1 220px; word-break: break-word; overflow-wrap: anywhere; }
+  .tab-view { display: none; }
+  .tab-view.active { display: block; }
 
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 768px) {
     .nav-actions { display: none; }
     .hamburger { display: inline-flex; }
-    .mobile-menu .btn { width: 100%; }
+    .mobile-menu .btn, .mobile-menu .nav-tab { width: 100%; justify-content: flex-start; min-height: 44px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .cms-toolbar { flex-direction: column; align-items: stretch; }
+    .cms-filters { flex-direction: column; }
+    .cms-filters select, .cms-toolbar > .btn { width: 100%; }
+    .cms-actions .btn { flex: 1 1 calc(50% - 0.5rem); min-height: 44px; }
     .upload-form { flex-direction: column; align-items: stretch; }
     .upload-form input[type="file"], .upload-form .btn { width: 100%; }
     .row { flex-direction: column; align-items: stretch; }
     .row .btn { width: 100%; }
     .archive-item { flex-direction: column; align-items: stretch; }
     .archive-item .btn { width: 100%; }
+  }
+  @media (max-width: 420px) {
+    .stats-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -136,61 +227,184 @@
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        <h1>Resume Management</h1>
+        <h1>Portfolio CMS</h1>
         <div class="sub">Private admin dashboard</div>
       </div>
       <div class="nav-actions">
-        <a href="/" class="btn">View Portfolio</a>
-        <button type="button" id="logoutBtn" class="btn">Sign Out</button>
+        <button type="button" class="nav-tab active" data-tab="overview">Overview</button>
+        <button type="button" class="nav-tab" data-tab="projects">Projects</button>
+        <button type="button" class="nav-tab" data-tab="resume">Resume Management</button>
+        <a href="/" class="nav-tab">View Portfolio</a>
+        <button type="button" id="logoutBtn" class="btn btn-sm">Sign Out</button>
       </div>
       <button type="button" id="menuToggle" class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
         <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></svg>
       </button>
     </div>
     <div class="mobile-menu" id="mobileMenu">
-      <a href="/" class="btn">View Portfolio</a>
+      <button type="button" class="nav-tab active" data-tab="overview">Overview</button>
+      <button type="button" class="nav-tab" data-tab="projects">Projects</button>
+      <button type="button" class="nav-tab" data-tab="resume">Resume Management</button>
+      <a href="/" class="nav-tab">View Portfolio</a>
       <button type="button" id="logoutBtnMobile" class="btn">Sign Out</button>
     </div>
   </header>
 
-  <div class="panel">
-    <h2>Currently Published Resume</h2>
-    <div class="meta" id="publishedInfo">Loading...</div>
-    <div class="row">
-      <a href="/api/resume/download" target="_blank" rel="noopener noreferrer" class="btn" id="publicDownloadBtn">Test Public Download</a>
+  <!-- OVERVIEW TAB -->
+  <section id="tab-overview" class="tab-view active">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="statPubProjects">—</div><div class="stat-lbl">Published Projects</div></div>
+      <div class="stat-card"><div class="stat-val" id="statDraftProjects">—</div><div class="stat-lbl">Draft Projects</div></div>
+      <div class="stat-card"><div class="stat-val" id="statFeatured">—</div><div class="stat-lbl">Featured Projects</div></div>
+      <div class="stat-card"><div class="stat-val" id="statResume">—</div><div class="stat-lbl">Resume Status</div></div>
     </div>
-  </div>
-
-  <div class="panel">
-    <h2>Upload New Resume (PDF Only, Max 5 MB)</h2>
-    <form id="uploadForm" class="upload-form">
-      <input type="file" id="pdfFile" accept="application/pdf,.pdf" required>
-      <button type="submit" class="btn btn-primary">Upload Draft</button>
-    </form>
-    <div class="status-msg" id="uploadMsg"></div>
-  </div>
-
-  <div class="panel" id="draftPanel" style="display:none;">
-    <h2>Unpublished Draft Preview</h2>
-    <div class="meta" id="draftInfo"></div>
-    <div class="row">
-      <button type="button" id="publishBtn" class="btn btn-primary">Publish Resume</button>
-      <button type="button" id="deleteDraftBtn" class="btn btn-danger">Remove Draft</button>
+    <div class="panel">
+      <h2>Quick Actions</h2>
+      <p class="meta">Manage portfolio projects or update your published PDF resume without editing source code.</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" onclick="switchTab('projects'); openProjectForm();">Add New Project</button>
+        <button type="button" class="btn" onclick="switchTab('projects')">Manage Projects</button>
+        <button type="button" class="btn" onclick="switchTab('resume')">Manage Resume</button>
+      </div>
     </div>
-    <div class="status-msg" id="draftMsg"></div>
-    <div class="preview-wrap">
-      <iframe id="previewFrame" title="Unpublished Resume Preview"></iframe>
-      <a href="/api/admin/preview" target="_blank" rel="noopener noreferrer" class="preview-fallback">Open PDF preview in new tab ↗</a>
-    </div>
-  </div>
+  </section>
 
-  <div class="panel">
-    <h2>Private Version Archive</h2>
-    <div id="archiveContainer" class="meta">No archived versions yet.</div>
-  </div>
+  <!-- PROJECTS TAB -->
+  <section id="tab-projects" class="tab-view">
+    <div class="cms-toolbar">
+      <div class="cms-filters">
+        <input type="text" id="projectSearch" placeholder="Search projects by title, tech, or category...">
+        <select id="projectFilter">
+          <option value="all">All Status</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+      </div>
+      <button type="button" id="addProjectBtn" class="btn btn-primary">+ Add Project</button>
+    </div>
+
+    <div class="panel" id="projectFormPanel" style="display:none;">
+      <h2 id="formHeading">Add Project</h2>
+      <form id="projectForm">
+        <input type="hidden" id="projId">
+        <div class="form-grid">
+          <div class="field">
+            <label for="projTitle">Project Title *</label>
+            <input type="text" id="projTitle" required maxlength="120">
+          </div>
+          <div class="field">
+            <label for="projCategory">Category</label>
+            <input type="text" id="projCategory" placeholder="e.g. Full-Stack AI, Client Project">
+          </div>
+          <div class="field form-full">
+            <label for="projShort">Short Description *</label>
+            <textarea id="projShort" required maxlength="500"></textarea>
+          </div>
+          <div class="field form-full">
+            <label for="projDetailed">Detailed Description / My Implementation</label>
+            <textarea id="projDetailed" maxlength="1200"></textarea>
+          </div>
+          <div class="field">
+            <label for="projImageUrl">Thumbnail Image URL (optional)</label>
+            <input type="url" id="projImageUrl" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label for="projImageFile">Or Upload Thumbnail Image (PNG/JPEG/WebP, max 2 MB)</label>
+            <input type="file" id="projImageFile" accept="image/png,image/jpeg,image/webp">
+            <img id="projThumbPreview" class="thumb-preview" alt="Thumbnail preview">
+          </div>
+          <div class="field form-full">
+            <label for="projTech">Technologies &amp; Tools (comma-separated)</label>
+            <input type="text" id="projTech" placeholder="Python, FastAPI, React, PostgreSQL">
+          </div>
+          <div class="field">
+            <label for="projLive">Live Demo URL</label>
+            <input type="url" id="projLive" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label for="projGithub">GitHub Repository URL</label>
+            <input type="url" id="projGithub" placeholder="https://github.com/...">
+          </div>
+          <div class="field">
+            <label for="projYoutube">YouTube Demo URL (optional)</label>
+            <input type="url" id="projYoutube" placeholder="https://youtube.com/...">
+          </div>
+          <div class="field">
+            <label for="projBackend">Backend API URL (optional)</label>
+            <input type="url" id="projBackend" placeholder="https://...">
+          </div>
+          <div class="field">
+            <label for="projStatus">Status</label>
+            <select id="projStatus">
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="projOrder">Display Order</label>
+            <input type="number" id="projOrder" min="1" value="1">
+          </div>
+          <div class="field form-full">
+            <label class="check-row"><input type="checkbox" id="projFeatured"> Mark as Featured Project</label>
+          </div>
+        </div>
+        <div class="row" style="margin-top:1rem;">
+          <button type="submit" class="btn btn-primary">Save Project</button>
+          <button type="button" id="previewProjectBtn" class="btn">Preview Card</button>
+          <button type="button" id="cancelFormBtn" class="btn">Cancel</button>
+        </div>
+        <div class="status-msg" id="projectFormMsg"></div>
+      </form>
+      <div class="preview-card-box" id="projectPreviewBox"></div>
+    </div>
+
+    <div class="status-msg" id="projectsMsg" style="margin-bottom:0.75rem;"></div>
+    <div id="projectsList" class="cms-list"></div>
+  </section>
+
+  <!-- RESUME TAB -->
+  <section id="tab-resume" class="tab-view">
+    <div class="panel">
+      <h2>Currently Published Resume</h2>
+      <div class="meta" id="publishedInfo">Loading...</div>
+      <div class="row">
+        <a href="/api/resume/download" target="_blank" rel="noopener noreferrer" class="btn" id="publicDownloadBtn">Test Public Download</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Upload New Resume (PDF Only, Max 5 MB)</h2>
+      <form id="uploadForm" class="upload-form">
+        <input type="file" id="pdfFile" accept="application/pdf,.pdf" required>
+        <button type="submit" class="btn btn-primary">Upload Draft</button>
+      </form>
+      <div class="status-msg" id="uploadMsg"></div>
+    </div>
+
+    <div class="panel" id="draftPanel" style="display:none;">
+      <h2>Unpublished Draft Preview</h2>
+      <div class="meta" id="draftInfo"></div>
+      <div class="row">
+        <button type="button" id="publishBtn" class="btn btn-primary">Publish Resume</button>
+        <button type="button" id="deleteDraftBtn" class="btn btn-danger">Remove Draft</button>
+      </div>
+      <div class="status-msg" id="draftMsg"></div>
+      <div class="preview-wrap">
+        <iframe id="previewFrame" title="Unpublished Resume Preview"></iframe>
+        <a href="/api/admin/preview" target="_blank" rel="noopener noreferrer" class="preview-fallback">Open PDF preview in new tab ↗</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Private Version Archive</h2>
+      <div id="archiveContainer" class="meta">No archived versions yet.</div>
+    </div>
+  </section>
 </div>
 
 <script>
+  let allProjects = [];
+
   const menuToggle = document.getElementById('menuToggle');
   const mobileMenu = document.getElementById('mobileMenu');
   menuToggle.addEventListener('click', () => {
@@ -198,15 +412,265 @@
     menuToggle.setAttribute('aria-expanded', String(isOpen));
   });
 
-  function fmtDate(iso) {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleString();
+  function switchTab(name) {
+    document.querySelectorAll('.tab-view').forEach((el) => el.classList.toggle('active', el.id === `tab-${name}`));
+    document.querySelectorAll('.nav-tab[data-tab]').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === name));
+    mobileMenu.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
   }
-  function fmtSize(bytes) {
-    if (!bytes) return '0 KB';
-    return `${(bytes / 1024).toFixed(1)} KB`;
+  document.querySelectorAll('.nav-tab[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  function esc(str) {
+    return String(str || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function fmtDate(iso) { return iso ? new Date(iso).toLocaleString() : '—'; }
+  function fmtSize(bytes) { return bytes ? `${(bytes / 1024).toFixed(1)} KB` : '0 KB'; }
+
+  function adminImgPreviewSrc(url) {
+    if (!url) return '';
+    if (url.startsWith('/api/projects/image/')) {
+      return '/api/admin/projects/image/' + url.slice('/api/projects/image/'.length);
+    }
+    return url;
   }
 
+  // ─── PROJECTS CMS ───
+  async function loadProjects() {
+    const res = await fetch('/api/admin/projects');
+    if (res.status === 401 || res.status === 403) { window.location.reload(); return; }
+    const data = await res.json();
+    allProjects = data.projects || [];
+    updateOverviewStats();
+    renderProjects();
+  }
+
+  function updateOverviewStats() {
+    const pub = allProjects.filter((p) => p.status === 'published').length;
+    const draft = allProjects.filter((p) => p.status === 'draft').length;
+    const feat = allProjects.filter((p) => p.featured).length;
+    document.getElementById('statPubProjects').textContent = pub;
+    document.getElementById('statDraftProjects').textContent = draft;
+    document.getElementById('statFeatured').textContent = feat;
+  }
+
+  function renderProjects() {
+    const q = document.getElementById('projectSearch').value.trim().toLowerCase();
+    const filter = document.getElementById('projectFilter').value;
+    const filtered = allProjects.filter((p) => {
+      if (filter !== 'all' && p.status !== filter) return false;
+      if (!q) return true;
+      const hay = `${p.title} ${p.category} ${p.shortDescription} ${(p.technologies || []).join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    const listEl = document.getElementById('projectsList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="panel meta">No projects match the current filter.</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((p, idx) => `
+      <div class="cms-card" data-id="${esc(p.id)}">
+        <div class="cms-card-top">
+          <div>
+            <div class="cms-card-title">#${p.displayOrder} · ${esc(p.title)}</div>
+            <div class="meta" style="margin:0.15rem 0 0;">${esc(p.category)}</div>
+          </div>
+          <div class="badges">
+            <span class="badge ${p.status === 'published' ? 'pub' : 'draft'}">${p.status === 'published' ? 'Published' : 'Draft'}</span>
+            ${p.featured ? '<span class="badge feat">Featured</span>' : ''}
+          </div>
+        </div>
+        <div class="cms-desc">${esc(p.shortDescription)}</div>
+        <div class="cms-tech">${esc((p.technologies || []).join(' · '))}</div>
+        <div class="cms-actions">
+          <button type="button" class="btn btn-sm" onclick="editProject('${esc(p.id)}')">Edit</button>
+          <button type="button" class="btn btn-sm" onclick="togglePublish('${esc(p.id)}')">${p.status === 'published' ? 'Set Draft' : 'Publish'}</button>
+          <button type="button" class="btn btn-sm" onclick="duplicateProject('${esc(p.id)}')">Duplicate</button>
+          ${idx > 0 ? `<button type="button" class="btn btn-sm" onclick="moveProject('${esc(p.id)}', -1)">Move Up</button>` : ''}
+          ${idx < filtered.length - 1 ? `<button type="button" class="btn btn-sm" onclick="moveProject('${esc(p.id)}', 1)">Move Down</button>` : ''}
+          <button type="button" class="btn btn-sm btn-danger" onclick="deleteProject('${esc(p.id)}', '${esc(p.title)}')">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('projectSearch').addEventListener('input', renderProjects);
+  document.getElementById('projectFilter').addEventListener('change', renderProjects);
+
+  function openProjectForm(proj = null) {
+    document.getElementById('projectFormPanel').style.display = 'block';
+    document.getElementById('projectPreviewBox').style.display = 'none';
+    document.getElementById('projectFormMsg').textContent = '';
+    document.getElementById('formHeading').textContent = proj ? `Edit Project: ${proj.title}` : 'Add Project';
+    document.getElementById('projId').value = proj ? proj.id : '';
+    document.getElementById('projTitle').value = proj ? proj.title : '';
+    document.getElementById('projCategory').value = proj ? proj.category : '';
+    document.getElementById('projShort').value = proj ? proj.shortDescription : '';
+    document.getElementById('projDetailed').value = proj ? (proj.detailedDescription || '') : '';
+    document.getElementById('projImageUrl').value = proj ? (proj.imageUrl || '') : '';
+    document.getElementById('projTech').value = proj ? (proj.technologies || []).join(', ') : '';
+    document.getElementById('projLive').value = proj ? (proj.liveUrl || '') : '';
+    document.getElementById('projGithub').value = proj ? (proj.githubUrl || '') : '';
+    document.getElementById('projYoutube').value = proj ? (proj.youtubeUrl || '') : '';
+    document.getElementById('projBackend').value = proj ? (proj.backendUrl || '') : '';
+    document.getElementById('projStatus').value = proj ? proj.status : 'draft';
+    document.getElementById('projOrder').value = proj ? proj.displayOrder : (allProjects.length + 1);
+    document.getElementById('projFeatured').checked = proj ? Boolean(proj.featured) : false;
+    document.getElementById('projImageFile').value = '';
+    updateThumbPreview();
+    document.getElementById('projectFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function updateThumbPreview() {
+    const url = document.getElementById('projImageUrl').value.trim();
+    const img = document.getElementById('projThumbPreview');
+    if (url) {
+      img.src = adminImgPreviewSrc(url);
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+      img.src = '';
+    }
+  }
+  document.getElementById('projImageUrl').addEventListener('input', updateThumbPreview);
+
+  document.getElementById('projImageFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const msg = document.getElementById('projectFormMsg');
+    msg.className = 'status-msg';
+    msg.textContent = 'Uploading image...';
+    const buf = await file.arrayBuffer();
+    const res = await fetch('/api/admin/projects/upload-image', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'image/png' },
+      body: buf
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = 'status-msg err';
+      msg.textContent = data.error || 'Image upload failed.';
+      return;
+    }
+    document.getElementById('projImageUrl').value = data.imageUrl;
+    updateThumbPreview();
+    msg.textContent = 'Image uploaded.';
+  });
+
+  document.getElementById('addProjectBtn').addEventListener('click', () => openProjectForm(null));
+  document.getElementById('cancelFormBtn').addEventListener('click', () => {
+    document.getElementById('projectFormPanel').style.display = 'none';
+  });
+
+  document.getElementById('previewProjectBtn').addEventListener('click', () => {
+    const box = document.getElementById('projectPreviewBox');
+    const title = document.getElementById('projTitle').value.trim() || 'Untitled Project';
+    const cat = document.getElementById('projCategory').value.trim() || 'Project';
+    const shortD = document.getElementById('projShort').value.trim();
+    const detD = document.getElementById('projDetailed').value.trim();
+    const imgUrl = document.getElementById('projImageUrl').value.trim();
+    const tech = document.getElementById('projTech').value.split(',').map((s) => s.trim()).filter(Boolean).join(' · ');
+    box.innerHTML = `
+      <div class="meta" style="margin-bottom:0.5rem;">Card Preview</div>
+      ${imgUrl ? `<img src="${esc(adminImgPreviewSrc(imgUrl))}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:6px;margin-bottom:0.75rem;">` : ''}
+      <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;">
+        <strong>${esc(title)}</strong><span style="color:#6B7280;font-size:0.78rem;">${esc(cat)}</span>
+      </div>
+      <p class="cms-desc" style="margin-bottom:0.5rem;">${esc(shortD)}</p>
+      ${detD ? `<p class="cms-desc" style="border-left:2px solid rgba(255,255,255,0.2);padding-left:0.65rem;margin-bottom:0.5rem;"><strong>Implementation:</strong> ${esc(detD)}</p>` : ''}
+      ${tech ? `<div class="cms-tech">${esc(tech)}</div>` : ''}
+    `;
+    box.style.display = 'block';
+  });
+
+  document.getElementById('projectForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('projectFormMsg');
+    msg.className = 'status-msg';
+    const id = document.getElementById('projId').value;
+    const payload = {
+      title: document.getElementById('projTitle').value.trim(),
+      category: document.getElementById('projCategory').value.trim(),
+      shortDescription: document.getElementById('projShort').value.trim(),
+      detailedDescription: document.getElementById('projDetailed').value.trim(),
+      imageUrl: document.getElementById('projImageUrl').value.trim(),
+      technologies: document.getElementById('projTech').value,
+      liveUrl: document.getElementById('projLive').value.trim(),
+      githubUrl: document.getElementById('projGithub').value.trim(),
+      youtubeUrl: document.getElementById('projYoutube').value.trim(),
+      backendUrl: document.getElementById('projBackend').value.trim(),
+      status: document.getElementById('projStatus').value,
+      displayOrder: Number(document.getElementById('projOrder').value) || 1,
+      featured: document.getElementById('projFeatured').checked
+    };
+    const res = await fetch(id ? `/api/admin/projects/${encodeURIComponent(id)}` : '/api/admin/projects', {
+      method: id ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = 'status-msg err';
+      msg.textContent = data.error || 'Failed to save project.';
+      return;
+    }
+    document.getElementById('projectFormPanel').style.display = 'none';
+    document.getElementById('projectsMsg').textContent = `Saved "${data.project.title}" (${data.project.status}).`;
+    await loadProjects();
+  });
+
+  window.editProject = (id) => {
+    const p = allProjects.find((x) => x.id === id);
+    if (p) openProjectForm(p);
+  };
+
+  window.togglePublish = async (id) => {
+    const p = allProjects.find((x) => x.id === id);
+    if (!p) return;
+    const nextStatus = p.status === 'published' ? 'draft' : 'published';
+    const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...p, status: nextStatus })
+    });
+    if (res.ok) await loadProjects();
+  };
+
+  window.duplicateProject = async (id) => {
+    const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}/duplicate`, { method: 'POST' });
+    if (res.ok) {
+      document.getElementById('projectsMsg').textContent = 'Project duplicated as draft.';
+      await loadProjects();
+    }
+  };
+
+  window.moveProject = async (id, dir) => {
+    const idx = allProjects.findIndex((x) => x.id === id);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= allProjects.length) return;
+    const ids = allProjects.map((x) => x.id);
+    [ids[idx], ids[target]] = [ids[target], ids[idx]];
+    const res = await fetch('/api/admin/projects/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderedIds: ids })
+    });
+    if (res.ok) await loadProjects();
+  };
+
+  window.deleteProject = async (id, title) => {
+    if (!confirm(`Delete project "${title}"? This cannot be undone.`)) return;
+    const res = await fetch(`/api/admin/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) {
+      document.getElementById('projectsMsg').textContent = `Deleted "${title}".`;
+      await loadProjects();
+    }
+  };
+
+  // ─── RESUME MANAGEMENT (PRESERVED) ───
   async function loadStatus() {
     const res = await fetch('/api/admin/status');
     if (res.status === 401 || res.status === 403) { window.location.reload(); return; }
@@ -214,17 +678,19 @@
 
     const pubEl = document.getElementById('publishedInfo');
     if (data.published) {
-      pubEl.innerHTML = `<strong>${data.published.filename}</strong> · ${fmtSize(data.published.sizeBytes)} · Uploaded: ${fmtDate(data.published.uploadedAt)} · Published: ${fmtDate(data.published.publishedAt)}`;
+      pubEl.innerHTML = `<strong>${esc(data.published.filename)}</strong> · ${fmtSize(data.published.sizeBytes)} · Uploaded: ${fmtDate(data.published.uploadedAt)} · Published: ${fmtDate(data.published.publishedAt)}`;
       document.getElementById('publicDownloadBtn').style.display = 'inline-flex';
+      document.getElementById('statResume').textContent = 'Published';
     } else {
       pubEl.textContent = 'No resume is currently published.';
       document.getElementById('publicDownloadBtn').style.display = 'none';
+      document.getElementById('statResume').textContent = data.draft ? 'Draft Only' : 'None';
     }
 
     const draftPanel = document.getElementById('draftPanel');
     if (data.draft) {
       draftPanel.style.display = 'block';
-      document.getElementById('draftInfo').innerHTML = `<strong>${data.draft.filename}</strong> · ${fmtSize(data.draft.sizeBytes)} · Uploaded: ${fmtDate(data.draft.uploadedAt)}`;
+      document.getElementById('draftInfo').innerHTML = `<strong>${esc(data.draft.filename)}</strong> · ${fmtSize(data.draft.sizeBytes)} · Uploaded: ${fmtDate(data.draft.uploadedAt)}`;
       document.getElementById('previewFrame').src = `/api/admin/preview?t=${Date.now()}`;
     } else {
       draftPanel.style.display = 'none';
@@ -235,7 +701,7 @@
     if (data.archive && data.archive.length > 0) {
       archEl.innerHTML = '<ul class="archive-list">' + data.archive.map((item) => `
         <li class="archive-item">
-          <span class="archive-info"><strong>${item.filename}</strong> · ${fmtSize(item.sizeBytes)} · Archived: ${fmtDate(item.archivedAt)}</span>
+          <span class="archive-info"><strong>${esc(item.filename)}</strong> · ${fmtSize(item.sizeBytes)} · Archived: ${fmtDate(item.archivedAt)}</span>
           <a href="/api/admin/archive/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="btn">Download</a>
         </li>
       `).join('') + '</ul>';
@@ -260,10 +726,7 @@
     const buf = await file.arrayBuffer();
     const res = await fetch('/api/admin/upload', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/pdf',
-        'X-Filename': encodeURIComponent(file.name)
-      },
+      headers: { 'Content-Type': 'application/pdf', 'X-Filename': encodeURIComponent(file.name) },
       body: buf
     });
     const data = await res.json();
@@ -311,6 +774,7 @@
   document.getElementById('logoutBtn').addEventListener('click', doLogout);
   document.getElementById('logoutBtnMobile').addEventListener('click', doLogout);
 
+  loadProjects();
   loadStatus();
 </script>
 </body>

@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const store = require('./lib/resume-store');
+const projectsStore = require('./lib/projects-store');
 
 const PORT = Number(process.env.PORT) || 8765;
 const ROOT_DIR = __dirname;
@@ -80,6 +81,24 @@ const server = http.createServer(async (req, res) => {
     // Public portfolio page
     if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
       return sendHtml(res, 200, INDEX_PATH);
+    }
+
+    // Public published projects API
+    if (req.method === 'GET' && pathname === '/api/projects') {
+      return sendJson(res, 200, { projects: projectsStore.getPublishedProjects() });
+    }
+
+    // Public project image (only if referenced by a published project)
+    if (req.method === 'GET' && pathname.startsWith('/api/projects/image/')) {
+      const id = decodeURIComponent(pathname.slice('/api/projects/image/'.length));
+      const isPublishedImg = projectsStore.getPublishedProjects().some((p) => p.imageUrl === `/api/projects/image/${id}`);
+      if (!isPublishedImg) {
+        return sendJson(res, 404, { error: 'Image not found' });
+      }
+      const img = projectsStore.getImageLocal(id);
+      if (!img) return sendJson(res, 404, { error: 'Image not found' });
+      res.writeHead(200, { 'Content-Type': img.contentType, 'Cache-Control': 'public, max-age=300' });
+      return res.end(img.buffer);
     }
 
     // Stable public resume download (published version only, no login required)
@@ -235,6 +254,102 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === 'GET' && pathname === '/api/admin/status') {
         return sendJson(res, 200, store.getAdminStatus());
+      }
+
+      // ─── ADMIN PROJECTS CMS ───
+      if (req.method === 'GET' && pathname === '/api/admin/projects') {
+        return sendJson(res, 200, { projects: projectsStore.readProjects() });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/projects/upload-image') {
+        let buf;
+        try {
+          buf = await readBodyBuffer(req, projectsStore.MAX_IMAGE_BYTES + 1024);
+        } catch (err) {
+          if (err.message === 'PAYLOAD_TOO_LARGE') {
+            return sendJson(res, 413, { error: 'Image exceeds maximum allowed size of 2 MB.' });
+          }
+          throw err;
+        }
+        const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        const check = projectsStore.validateImageBuffer(buf, contentType);
+        if (check.error) return sendJson(res, 400, { error: check.error });
+        const imageUrl = projectsStore.saveImageLocal(buf, check.ext, check.contentType);
+        return sendJson(res, 200, { imageUrl });
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/admin/projects/image/')) {
+        const id = decodeURIComponent(pathname.slice('/api/admin/projects/image/'.length));
+        const img = projectsStore.getImageLocal(id);
+        if (!img) return sendJson(res, 404, { error: 'Image not found' });
+        res.writeHead(200, { 'Content-Type': img.contentType, 'Cache-Control': 'no-store' });
+        return res.end(img.buffer);
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/projects/reorder') {
+        const raw = await readBodyBuffer(req, 16384);
+        let body = {};
+        try { body = JSON.parse(raw.toString('utf8')); } catch {}
+        if (!Array.isArray(body.orderedIds)) {
+          return sendJson(res, 400, { error: 'orderedIds array is required.' });
+        }
+        const list = projectsStore.readProjects();
+        const orderMap = new Map(body.orderedIds.map((id, idx) => [id, idx + 1]));
+        const updated = list.map((p) => (orderMap.has(p.id) ? { ...p, displayOrder: orderMap.get(p.id) } : p));
+        projectsStore.writeProjects(updated);
+        return sendJson(res, 200, { projects: projectsStore.readProjects() });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/admin/projects') {
+        const raw = await readBodyBuffer(req, 65536);
+        let body = {};
+        try { body = JSON.parse(raw.toString('utf8')); } catch {}
+        const resObj = projectsStore.validateAndBuildProject(body, null);
+        if (resObj.error) return sendJson(res, 400, { error: resObj.error });
+        const list = projectsStore.readProjects();
+        list.push(resObj.project);
+        projectsStore.writeProjects(list);
+        return sendJson(res, 201, { project: resObj.project });
+      }
+
+      if (pathname.startsWith('/api/admin/projects/')) {
+        const rest = pathname.slice('/api/admin/projects/'.length);
+        if (req.method === 'POST' && rest.endsWith('/duplicate')) {
+          const id = decodeURIComponent(rest.slice(0, -'/duplicate'.length));
+          const list = projectsStore.readProjects();
+          const orig = list.find((p) => p.id === id);
+          if (!orig) return sendJson(res, 404, { error: 'Project not found.' });
+          const copyRes = projectsStore.validateAndBuildProject({
+            ...orig,
+            title: `${orig.title} (Copy)`,
+            status: 'draft',
+            displayOrder: list.length + 1
+          }, null);
+          list.push(copyRes.project);
+          projectsStore.writeProjects(list);
+          return sendJson(res, 201, { project: copyRes.project });
+        }
+        const id = decodeURIComponent(rest);
+        const list = projectsStore.readProjects();
+        const idx = list.findIndex((p) => p.id === id);
+        if (idx === -1) return sendJson(res, 404, { error: 'Project not found.' });
+
+        if (req.method === 'PUT') {
+          const raw = await readBodyBuffer(req, 65536);
+          let body = {};
+          try { body = JSON.parse(raw.toString('utf8')); } catch {}
+          const resObj = projectsStore.validateAndBuildProject(body, list[idx]);
+          if (resObj.error) return sendJson(res, 400, { error: resObj.error });
+          list[idx] = resObj.project;
+          projectsStore.writeProjects(list);
+          return sendJson(res, 200, { project: resObj.project });
+        }
+
+        if (req.method === 'DELETE') {
+          list.splice(idx, 1);
+          projectsStore.writeProjects(list);
+          return sendJson(res, 200, { deleted: true });
+        }
       }
 
       if (req.method === 'POST' && pathname === '/api/admin/upload') {

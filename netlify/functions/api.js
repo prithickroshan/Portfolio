@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const projectsStore = require('../../lib/projects-store');
 
 const MAX_PDF_BYTES = 5 * 1024 * 1024;
 const COOKIE_NAME = 'portfolio_admin_session';
@@ -263,6 +264,38 @@ exports.handler = async (event) => {
     return json(200, { ok: true }, { 'Set-Cookie': makeCookie(COOKIE_NAME, '', 0) });
   }
 
+async function readProjectsBlob(blobStore) {
+  const raw = await blobStore.get('projects.json', { type: 'json' });
+  if (!raw || !Array.isArray(raw)) {
+    await blobStore.setJSON('projects.json', projectsStore.DEFAULT_PROJECTS);
+    return projectsStore.sortProjects(projectsStore.DEFAULT_PROJECTS);
+  }
+  return projectsStore.sortProjects(raw);
+}
+
+  if (method === 'GET' && rawPath === '/api/projects') {
+    const blobStore = await getBlobStore(event);
+    const list = await readProjectsBlob(blobStore);
+    return json(200, { projects: list.filter((p) => p.status === 'published') });
+  }
+
+  if (method === 'GET' && rawPath.startsWith('/api/projects/image/')) {
+    const id = path.basename(decodeURIComponent(rawPath.slice('/api/projects/image/'.length)));
+    const blobStore = await getBlobStore(event);
+    const list = await readProjectsBlob(blobStore);
+    const isPubImg = list.some((p) => p.status === 'published' && p.imageUrl === `/api/projects/image/${id}`);
+    if (!isPubImg) return json(404, { error: 'Image not found' });
+    const imgMeta = await blobStore.get(`project-images/${id}.meta.json`, { type: 'json' });
+    const data = await blobStore.get(`project-images/${id}`, { type: 'arrayBuffer' });
+    if (!data) return json(404, { error: 'Image not found' });
+    return {
+      statusCode: 200,
+      isBase64Encoded: true,
+      headers: { 'Content-Type': (imgMeta && imgMeta.contentType) || 'image/png', 'Cache-Control': 'public, max-age=300' },
+      body: Buffer.from(data).toString('base64')
+    };
+  }
+
   if (method === 'GET' && rawPath === '/api/resume/download') {
     const blobStore = await getBlobStore(event);
     const meta = await readMeta(blobStore);
@@ -288,6 +321,103 @@ exports.handler = async (event) => {
     const meta = await readMeta(blobStore);
 
     if (method === 'GET' && rawPath === '/api/admin/status') return json(200, meta);
+
+    // ─── ADMIN PROJECTS CMS ───
+    if (method === 'GET' && rawPath === '/api/admin/projects') {
+      const list = await readProjectsBlob(blobStore);
+      return json(200, { projects: list });
+    }
+
+    if (method === 'POST' && rawPath === '/api/admin/projects/upload-image') {
+      const buf = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64') : Buffer.from(event.body || '', 'binary');
+      const contentType = String(event.headers['content-type'] || event.headers['Content-Type'] || '').split(';')[0].trim().toLowerCase();
+      const check = projectsStore.validateImageBuffer(buf, contentType);
+      if (check.error) return json(400, { error: check.error });
+      const id = `img_${Date.now()}_${crypto.randomBytes(5).toString('hex')}.${check.ext}`;
+      await blobStore.set(`project-images/${id}`, buf);
+      await blobStore.setJSON(`project-images/${id}.meta.json`, { contentType: check.contentType });
+      return json(200, { imageUrl: `/api/projects/image/${id}` });
+    }
+
+    if (method === 'GET' && rawPath.startsWith('/api/admin/projects/image/')) {
+      const id = path.basename(decodeURIComponent(rawPath.slice('/api/admin/projects/image/'.length)));
+      const imgMeta = await blobStore.get(`project-images/${id}.meta.json`, { type: 'json' });
+      const data = await blobStore.get(`project-images/${id}`, { type: 'arrayBuffer' });
+      if (!data) return json(404, { error: 'Image not found' });
+      return {
+        statusCode: 200,
+        isBase64Encoded: true,
+        headers: { 'Content-Type': (imgMeta && imgMeta.contentType) || 'image/png', 'Cache-Control': 'no-store' },
+        body: Buffer.from(data).toString('base64')
+      };
+    }
+
+    if (method === 'POST' && rawPath === '/api/admin/projects/reorder') {
+      let rawBody = event.body || '{}';
+      if (event.isBase64Encoded && event.body) rawBody = Buffer.from(event.body, 'base64').toString('utf8');
+      let body = {};
+      try { body = JSON.parse(rawBody); } catch {}
+      if (!Array.isArray(body.orderedIds)) return json(400, { error: 'orderedIds array is required.' });
+      const list = await readProjectsBlob(blobStore);
+      const orderMap = new Map(body.orderedIds.map((id, idx) => [id, idx + 1]));
+      const updated = projectsStore.sortProjects(list.map((p) => (orderMap.has(p.id) ? { ...p, displayOrder: orderMap.get(p.id) } : p)));
+      await blobStore.setJSON('projects.json', updated);
+      return json(200, { projects: updated });
+    }
+
+    if (method === 'POST' && rawPath === '/api/admin/projects') {
+      let rawBody = event.body || '{}';
+      if (event.isBase64Encoded && event.body) rawBody = Buffer.from(event.body, 'base64').toString('utf8');
+      let body = {};
+      try { body = JSON.parse(rawBody); } catch {}
+      const resObj = projectsStore.validateAndBuildProject(body, null);
+      if (resObj.error) return json(400, { error: resObj.error });
+      const list = await readProjectsBlob(blobStore);
+      list.push(resObj.project);
+      const sorted = projectsStore.sortProjects(list);
+      await blobStore.setJSON('projects.json', sorted);
+      return json(201, { project: resObj.project });
+    }
+
+    if (rawPath.startsWith('/api/admin/projects/')) {
+      const rest = rawPath.slice('/api/admin/projects/'.length);
+      const list = await readProjectsBlob(blobStore);
+      if (method === 'POST' && rest.endsWith('/duplicate')) {
+        const id = decodeURIComponent(rest.slice(0, -'/duplicate'.length));
+        const orig = list.find((p) => p.id === id);
+        if (!orig) return json(404, { error: 'Project not found.' });
+        const copyRes = projectsStore.validateAndBuildProject({
+          ...orig,
+          title: `${orig.title} (Copy)`,
+          status: 'draft',
+          displayOrder: list.length + 1
+        }, null);
+        list.push(copyRes.project);
+        await blobStore.setJSON('projects.json', projectsStore.sortProjects(list));
+        return json(201, { project: copyRes.project });
+      }
+      const id = decodeURIComponent(rest);
+      const idx = list.findIndex((p) => p.id === id);
+      if (idx === -1) return json(404, { error: 'Project not found.' });
+
+      if (method === 'PUT') {
+        let rawBody = event.body || '{}';
+        if (event.isBase64Encoded && event.body) rawBody = Buffer.from(event.body, 'base64').toString('utf8');
+        let body = {};
+        try { body = JSON.parse(rawBody); } catch {}
+        const resObj = projectsStore.validateAndBuildProject(body, list[idx]);
+        if (resObj.error) return json(400, { error: resObj.error });
+        list[idx] = resObj.project;
+        await blobStore.setJSON('projects.json', projectsStore.sortProjects(list));
+        return json(200, { project: resObj.project });
+      }
+
+      if (method === 'DELETE') {
+        list.splice(idx, 1);
+        await blobStore.setJSON('projects.json', projectsStore.sortProjects(list));
+        return json(200, { deleted: true });
+      }
+    }
 
     if (method === 'POST' && rawPath === '/api/admin/upload') {
       const buf = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64') : Buffer.from(event.body || '', 'binary');

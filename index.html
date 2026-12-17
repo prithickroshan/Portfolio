@@ -169,6 +169,16 @@
     border-color: var(--border-hover);
     background: var(--surface-hover);
   }
+  .project-thumb {
+    width: 100%; max-height: 190px; object-fit: cover;
+    border-radius: 6px; border: 1px solid var(--border);
+    margin-bottom: 1rem; display: block;
+  }
+  .project-featured-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; color: var(--accent);
+    margin-right: 0.4rem;
+  }
   .project-header {
     display: flex; align-items: baseline; justify-content: space-between;
     gap: 0.75rem; margin-bottom: 0.75rem;
@@ -393,7 +403,7 @@
     <h2 class="section-title">Selected Work</h2>
     <p class="section-intro">Applications and repositories built with Python, FastAPI, React, Next.js, and Generative AI tools.</p>
 
-    <div class="projects-grid reveal">
+    <div class="projects-grid reveal" id="projectsGrid">
 
       <article class="project-card">
         <div class="project-header">
@@ -766,6 +776,43 @@
       downloadResume();
     });
   }
+
+  // Load published projects from CMS API
+  (async () => {
+    const grid = document.getElementById('projectsGrid');
+    if (!grid) return;
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    try {
+      const res = await fetch('/api/projects');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data.projects)) return;
+      if (data.projects.length === 0) {
+        grid.innerHTML = '<p class="section-intro">No published projects at the moment.</p>';
+        return;
+      }
+      grid.innerHTML = data.projects.map((p) => {
+        const links = [];
+        if (p.liveUrl) links.push(`<a href="${esc(p.liveUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">Live Demo ↗</a>`);
+        if (p.githubUrl) links.push(`<a href="${esc(p.githubUrl)}" target="_blank" rel="noopener noreferrer" class="project-link muted">GitHub ↗</a>`);
+        if (p.youtubeUrl) links.push(`<a href="${esc(p.youtubeUrl)}" target="_blank" rel="noopener noreferrer" class="project-link muted">YouTube Demo ↗</a>`);
+        if (p.backendUrl) links.push(`<a href="${esc(p.backendUrl)}" target="_blank" rel="noopener noreferrer" class="project-link muted">Backend API ↗</a>`);
+        return `
+          <article class="project-card">
+            ${p.imageUrl ? `<img src="${esc(p.imageUrl)}" alt="${esc(p.title)}" class="project-thumb">` : ''}
+            <div class="project-header">
+              <h3>${esc(p.title)}</h3>
+              <span class="project-type">${p.featured ? '<span class="project-featured-tag">Featured ·</span>' : ''}${esc(p.category || 'Project')}</span>
+            </div>
+            <p class="project-summary">${esc(p.shortDescription)}</p>
+            ${p.detailedDescription ? `<p class="project-impl"><strong>Implementation:</strong> ${esc(p.detailedDescription)}</p>` : ''}
+            ${p.technologies && p.technologies.length ? `<div class="project-tech">${esc(p.technologies.join(' · '))}</div>` : ''}
+            ${links.length ? `<div class="project-links">${links.join('')}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+    } catch {}
+  })();
 </script>
 </body>
 </html>
