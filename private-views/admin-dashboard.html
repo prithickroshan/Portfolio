@@ -7,62 +7,149 @@
 <title>Resume Management — Admin</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0B0D10; color: #F1F3F5;
+  html, body {
+    overflow-x: hidden;
+    background: #0B0D10;
+    color: #F1F3F5;
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-    line-height: 1.6; padding: 2rem 5%;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 920px; margin: 0 auto; }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08);
-    margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
+  body { min-height: 100dvh; padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 2.5rem); }
+  .wrap { max-width: 920px; margin: 0 auto; width: 100%; }
+
+  /* ─── HEADER & MOBILE HAMBURGER NAV ─── */
+  .topbar {
+    position: relative;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 1.5rem;
   }
-  h1 { font-size: 1.35rem; font-weight: 600; }
-  .header-actions { display: flex; gap: 0.75rem; align-items: center; }
+  .topbar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .brand h1 { font-size: clamp(1.15rem, 3.5vw, 1.35rem); font-weight: 600; line-height: 1.25; }
+  .brand .sub { font-size: 0.82rem; color: #9BA3B0; }
+  .nav-actions { display: flex; gap: 0.65rem; align-items: center; }
+  .hamburger {
+    display: none;
+    width: 44px; height: 44px;
+    align-items: center; justify-content: center;
+    background: #151921; color: #F1F3F5;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hamburger svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .mobile-menu {
+    display: none;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .mobile-menu.open { display: flex; }
+
+  /* ─── PANELS & CONTROLS ─── */
   .panel {
-    background: #151921; border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem;
+    background: #151921;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: clamp(1rem, 3.5vw, 1.5rem);
+    margin-bottom: 1.25rem;
+    width: 100%;
   }
-  .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: #F1F3F5; }
-  .meta { font-size: 0.85rem; color: #9BA3B0; margin-bottom: 1rem; }
+  .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.65rem; color: #F1F3F5; }
+  .meta {
+    font-size: 0.86rem; color: #9BA3B0; margin-bottom: 1rem;
+    word-break: break-word; overflow-wrap: anywhere;
+  }
   .meta strong { color: #F1F3F5; font-weight: 500; }
+
   .btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 14px; border-radius: 6px; font-size: 0.84rem;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px;
+    padding: 10px 16px; border-radius: 6px; font-size: 0.875rem;
     font-weight: 500; cursor: pointer; text-decoration: none;
     border: 1px solid rgba(255,255,255,0.12); background: #1A1F29; color: #F1F3F5;
+    white-space: nowrap;
   }
   .btn:hover { border-color: rgba(255,255,255,0.25); }
   .btn-primary { background: #F1F3F5; color: #0B0D10; border-color: #F1F3F5; font-weight: 600; }
   .btn-danger { color: #F87171; border-color: rgba(248,113,113,0.3); }
+
   .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-  input[type="file"] { font-size: 0.85rem; color: #9BA3B0; }
-  .status-msg { font-size: 0.84rem; margin-top: 0.75rem; color: #60A5FA; }
-  .status-msg.err { color: #F87171; }
-  iframe {
-    width: 100%; height: 480px; border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 8px; background: #0B0D10; margin-top: 1rem;
+  .upload-form {
+    display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;
   }
-  .archive-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+  input[type="file"] {
+    font-size: 0.875rem; color: #9BA3B0;
+    max-width: 100%; min-height: 44px;
+    padding: 8px; border-radius: 6px;
+    background: #0B0D10; border: 1px solid rgba(255,255,255,0.1);
+  }
+  .status-msg { font-size: 0.85rem; margin-top: 0.75rem; color: #60A5FA; word-break: break-word; }
+  .status-msg.err { color: #F87171; }
+
+  .preview-wrap { margin-top: 1rem; width: 100%; }
+  iframe {
+    width: 100%;
+    height: clamp(300px, 55vh, 520px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    background: #0B0D10;
+    display: block;
+  }
+  .preview-fallback {
+    display: inline-block; margin-top: 0.6rem;
+    font-size: 0.82rem; color: #60A5FA; text-decoration: none;
+  }
+
+  .archive-list { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; }
   .archive-item {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 0.65rem 0.9rem; border-radius: 6px;
+    padding: 0.85rem 1rem; border-radius: 8px;
     background: #11141A; border: 1px solid rgba(255,255,255,0.06);
-    font-size: 0.84rem; flex-wrap: wrap; gap: 0.5rem;
+    font-size: 0.85rem; flex-wrap: wrap; gap: 0.75rem;
+  }
+  .archive-info { flex: 1 1 220px; word-break: break-word; overflow-wrap: anywhere; }
+
+  @media (max-width: 768px) {
+    .nav-actions { display: none; }
+    .hamburger { display: inline-flex; }
+    .mobile-menu .btn { width: 100%; }
+    .upload-form { flex-direction: column; align-items: stretch; }
+    .upload-form input[type="file"], .upload-form .btn { width: 100%; }
+    .row { flex-direction: column; align-items: stretch; }
+    .row .btn { width: 100%; }
+    .archive-item { flex-direction: column; align-items: stretch; }
+    .archive-item .btn { width: 100%; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>Resume Management</h1>
-      <div class="meta" style="margin-bottom:0;">Private admin dashboard</div>
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <h1>Resume Management</h1>
+        <div class="sub">Private admin dashboard</div>
+      </div>
+      <div class="nav-actions">
+        <a href="/" class="btn">View Portfolio</a>
+        <button type="button" id="logoutBtn" class="btn">Sign Out</button>
+      </div>
+      <button type="button" id="menuToggle" class="hamburger" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></svg>
+      </button>
     </div>
-    <div class="header-actions">
+    <div class="mobile-menu" id="mobileMenu">
       <a href="/" class="btn">View Portfolio</a>
-      <button type="button" id="logoutBtn" class="btn">Sign Out</button>
+      <button type="button" id="logoutBtnMobile" class="btn">Sign Out</button>
     </div>
   </header>
 
@@ -76,7 +163,7 @@
 
   <div class="panel">
     <h2>Upload New Resume (PDF Only, Max 5 MB)</h2>
-    <form id="uploadForm" class="row">
+    <form id="uploadForm" class="upload-form">
       <input type="file" id="pdfFile" accept="application/pdf,.pdf" required>
       <button type="submit" class="btn btn-primary">Upload Draft</button>
     </form>
@@ -91,7 +178,10 @@
       <button type="button" id="deleteDraftBtn" class="btn btn-danger">Remove Draft</button>
     </div>
     <div class="status-msg" id="draftMsg"></div>
-    <iframe id="previewFrame" title="Unpublished Resume Preview"></iframe>
+    <div class="preview-wrap">
+      <iframe id="previewFrame" title="Unpublished Resume Preview"></iframe>
+      <a href="/api/admin/preview" target="_blank" rel="noopener noreferrer" class="preview-fallback">Open PDF preview in new tab ↗</a>
+    </div>
   </div>
 
   <div class="panel">
@@ -101,6 +191,13 @@
 </div>
 
 <script>
+  const menuToggle = document.getElementById('menuToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  menuToggle.addEventListener('click', () => {
+    const isOpen = mobileMenu.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+
   function fmtDate(iso) {
     if (!iso) return '—';
     return new Date(iso).toLocaleString();
@@ -112,7 +209,7 @@
 
   async function loadStatus() {
     const res = await fetch('/api/admin/status');
-    if (res.status === 401) { window.location.reload(); return; }
+    if (res.status === 401 || res.status === 403) { window.location.reload(); return; }
     const data = await res.json();
 
     const pubEl = document.getElementById('publishedInfo');
@@ -138,7 +235,7 @@
     if (data.archive && data.archive.length > 0) {
       archEl.innerHTML = '<ul class="archive-list">' + data.archive.map((item) => `
         <li class="archive-item">
-          <span><strong>${item.filename}</strong> · ${fmtSize(item.sizeBytes)} · Archived: ${fmtDate(item.archivedAt)}</span>
+          <span class="archive-info"><strong>${item.filename}</strong> · ${fmtSize(item.sizeBytes)} · Archived: ${fmtDate(item.archivedAt)}</span>
           <a href="/api/admin/archive/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="btn">Download</a>
         </li>
       `).join('') + '</ul>';
@@ -207,10 +304,12 @@
     await loadStatus();
   });
 
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
+  async function doLogout() {
     await fetch('/api/admin/logout', { method: 'POST' });
     window.location.reload();
-  });
+  }
+  document.getElementById('logoutBtn').addEventListener('click', doLogout);
+  document.getElementById('logoutBtnMobile').addEventListener('click', doLogout);
 
   loadStatus();
 </script>

@@ -7,51 +7,94 @@
 <title>Admin Sign In — Resume Management</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0B0D10; color: #F1F3F5;
+  html, body {
+    overflow-x: hidden;
+    background: #0B0D10;
+    color: #F1F3F5;
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 1.5rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1rem, 4vw, 2rem);
   }
   .card {
-    width: 100%; max-width: 400px;
-    background: #151921; border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 2rem;
+    width: 100%;
+    max-width: 420px;
+    background: #151921;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: clamp(1.25rem, 5vw, 2rem);
   }
-  h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.4rem; }
-  p { color: #9BA3B0; font-size: 0.875rem; margin-bottom: 1.5rem; }
-  label { display: block; font-size: 0.8rem; color: #9BA3B0; margin-bottom: 0.4rem; }
+  h1 { font-size: clamp(1.15rem, 4vw, 1.35rem); font-weight: 600; margin-bottom: 0.4rem; }
+  p { color: #9BA3B0; font-size: 0.9rem; margin-bottom: 1.5rem; }
+  label { display: block; font-size: 0.85rem; color: #9BA3B0; margin-bottom: 0.45rem; }
   input[type="email"], input[type="password"] {
-    width: 100%; padding: 10px 12px; border-radius: 6px;
-    background: #0B0D10; color: #F1F3F5;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #0B0D10;
+    color: #F1F3F5;
     border: 1px solid rgba(255,255,255,0.12);
-    font-size: 0.9rem; margin-bottom: 1rem;
+    font-size: 1rem;
+    margin-bottom: 1rem;
   }
   input:focus { outline: none; border-color: #60A5FA; }
   .btn {
-    width: 100%; padding: 10px 16px; border-radius: 6px;
-    background: #F1F3F5; color: #0B0D10; font-weight: 600;
-    font-size: 0.875rem; border: none; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 16px;
+    border-radius: 6px;
+    background: #F1F3F5;
+    color: #0B0D10;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     text-decoration: none;
   }
   .btn:hover { opacity: 0.92; }
   .btn-google {
-    background: #1A1F29; color: #F1F3F5;
+    background: #1A1F29;
+    color: #F1F3F5;
     border: 1px solid rgba(255,255,255,0.14);
-    margin-bottom: 1rem; font-weight: 500;
+    margin-bottom: 1rem;
+    font-weight: 500;
   }
   .divider {
-    text-align: center; font-size: 0.75rem; color: #6B7280;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #6B7280;
     margin: 0.75rem 0 1rem;
   }
   .error {
-    color: #F87171; font-size: 0.84rem; margin-top: 0.9rem;
-    padding: 0.65rem 0.8rem; border-radius: 6px;
+    color: #F87171;
+    font-size: 0.85rem;
+    margin-top: 0.9rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 6px;
     background: rgba(248,113,113,0.08);
     border: 1px solid rgba(248,113,113,0.25);
     display: none;
+    word-break: break-word;
   }
+  .back-link {
+    display: inline-block;
+    margin-top: 1.25rem;
+    font-size: 0.84rem;
+    color: #9BA3B0;
+    text-decoration: none;
+  }
+  .back-link:hover { color: #F1F3F5; }
 </style>
 </head>
 <body>
@@ -72,6 +115,8 @@
       <button type="submit" class="btn">Sign In</button>
       <div class="error" id="errorMsg"></div>
     </form>
+
+    <a href="/" class="back-link">← Back to Portfolio</a>
   </div>
   <script>
     (async () => {
