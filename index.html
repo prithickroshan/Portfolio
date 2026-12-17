@@ -362,7 +362,7 @@
       </p>
       <div class="hero-actions">
         <a href="#projects" class="btn-primary">View Projects</a>
-        <a href="/api/resume/download" class="btn-secondary">Download Resume</a>
+        <a href="/api/resume/download" id="downloadResumeBtn" class="btn-secondary">Download Resume</a>
         <a href="https://github.com/prithickroshan" target="_blank" rel="noopener noreferrer" class="btn-secondary">GitHub ↗</a>
         <a href="https://linkedin.com/in/prithickroshan" target="_blank" rel="noopener noreferrer" class="btn-secondary">LinkedIn ↗</a>
       </div>
@@ -739,6 +739,32 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  const dlBtn = document.getElementById('downloadResumeBtn');
+  if (dlBtn) {
+    dlBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/resume/download');
+        if (res.ok) {
+          const blob = await res.blob();
+          const disp = res.headers.get('content-disposition') || '';
+          const match = disp.match(/filename="?([^"]+)"?/i);
+          const filename = match ? match[1] : 'Prithick_Roshan_S_Resume.pdf';
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          return;
+        }
+      } catch {}
+      downloadResume();
+    });
   }
 </script>
 </body>
