@@ -16,7 +16,10 @@ function safeTimingEqual(a, b) {
 }
 
 function getAuthorizedEmail() {
-  return (process.env.ADMIN_EMAIL || 'prithickr@gmail.com').trim().toLowerCase();
+  return String(process.env.ADMIN_EMAIL || 'prithickr@gmail.com')
+    .replace(/^['"]|['"]$/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 function isAuthorizedEmail(email) {
@@ -125,10 +128,18 @@ exports.handler = async (event) => {
 
   if (method === 'GET' && (rawPath === '/admin' || rawPath === '/admin/')) {
     if (auth.valid && !auth.authorized) {
+      console.info('[admin] stale/unauthorized session cleared', {
+        adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL),
+        emailMatch: false
+      });
       return {
         statusCode: 403,
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
-        body: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Access Denied</title></head><body style="background:#0B0D10;color:#F1F3F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><div style="max-width:420px;background:#151921;border:1px solid rgba(248,113,113,0.3);border-radius:10px;padding:2rem;text-align:center"><h1 style="color:#F87171;font-size:1.15rem">403 Forbidden</h1><p style="color:#9BA3B0">${ACCESS_DENIED_MSG}</p><a href="/" style="color:#60A5FA">Return to Portfolio</a></div></body></html>`
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Set-Cookie': makeCookie(COOKIE_NAME, '', 0),
+          'Cache-Control': 'no-store'
+        },
+        body: `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Access Denied</title></head><body style="background:#0B0D10;color:#F1F3F5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0"><div style="max-width:420px;background:#151921;border:1px solid rgba(248,113,113,0.3);border-radius:10px;padding:2rem;text-align:center"><h1 style="color:#F87171;font-size:1.15rem">403 Forbidden</h1><p style="color:#9BA3B0;margin:.75rem 0 1.25rem">${ACCESS_DENIED_MSG}</p><a href="/admin" style="color:#60A5FA;margin-right:1rem">Try Again</a><a href="/" style="color:#9BA3B0">Portfolio</a></div></body></html>`
       };
     }
     const viewName = auth.valid && auth.authorized ? 'admin-dashboard.html' : 'admin-login.html';
@@ -189,7 +200,12 @@ exports.handler = async (event) => {
     if (!userRes.ok || !userData.email || !userData.email_verified) {
       return json(401, { error: 'Verified email is required.' });
     }
-    if (!isAuthorizedEmail(userData.email)) {
+    const emailMatch = isAuthorizedEmail(userData.email);
+    console.info('[admin-oauth]', {
+      adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL),
+      emailMatch
+    });
+    if (!emailMatch) {
       return {
         statusCode: 403,
         multiValueHeaders: { 'Set-Cookie': [makeCookie(OAUTH_STATE_COOKIE, '', 0), makeCookie(COOKIE_NAME, '', 0)] },
@@ -207,9 +223,19 @@ exports.handler = async (event) => {
   }
 
   if (method === 'POST' && rawPath === '/api/admin/login') {
+    let rawBody = event.body || '{}';
+    if (event.isBase64Encoded && event.body) {
+      rawBody = Buffer.from(event.body, 'base64').toString('utf8');
+    }
     let body = {};
-    try { body = JSON.parse(event.body || '{}'); } catch {}
-    if (!body.email || !isAuthorizedEmail(body.email)) {
+    try { body = JSON.parse(rawBody); } catch {}
+    const emailMatch = Boolean(body.email && isAuthorizedEmail(body.email));
+    console.info('[admin-login]', {
+      adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL),
+      submittedEmailPresent: Boolean(body.email),
+      emailMatch
+    });
+    if (!emailMatch) {
       return json(403, { error: ACCESS_DENIED_MSG }, { 'Set-Cookie': makeCookie(COOKIE_NAME, '', 0) });
     }
     const expected = process.env.ADMIN_PASSWORD || '';
