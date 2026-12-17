@@ -84,7 +84,7 @@ async function getBlobStore(event) {
   if (event && event.blobs) {
     connectLambda(event);
   }
-  return getStore({ name: 'private-resumes', consistency: 'strong' });
+  return getStore({ name: 'private-resumes' });
 }
 
 async function readMeta(blobStore) {
