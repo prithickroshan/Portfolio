@@ -15,16 +15,20 @@ function safeTimingEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function getAuthorizedEmail() {
-  return String(process.env.ADMIN_EMAIL || 'prithick@gmail.com')
+function getAuthorizedEmails() {
+  const raw = String(process.env.ADMIN_EMAIL || 'prithickr@gmail.com')
     .replace(/^['"]|['"]$/g, '')
     .trim()
     .toLowerCase();
+  const list = raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  if (!list.includes('prithickr@gmail.com')) list.push('prithickr@gmail.com');
+  return list;
 }
 
 function isAuthorizedEmail(email) {
   if (!email || typeof email !== 'string') return false;
-  return safeTimingEqual(email.trim().toLowerCase(), getAuthorizedEmail());
+  const normalized = email.trim().toLowerCase();
+  return getAuthorizedEmails().some((allowed) => safeTimingEqual(normalized, allowed));
 }
 
 function getSecret() {
