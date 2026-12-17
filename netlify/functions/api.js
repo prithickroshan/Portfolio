@@ -16,7 +16,7 @@ function safeTimingEqual(a, b) {
 }
 
 function getAuthorizedEmail() {
-  return String(process.env.ADMIN_EMAIL || 'prithickr@gmail.com')
+  return String(process.env.ADMIN_EMAIL || 'prithick@gmail.com')
     .replace(/^['"]|['"]$/g, '')
     .trim()
     .toLowerCase();
@@ -230,19 +230,27 @@ exports.handler = async (event) => {
     let body = {};
     try { body = JSON.parse(rawBody); } catch {}
     const emailMatch = Boolean(body.email && isAuthorizedEmail(body.email));
-    console.info('[admin-login]', {
-      adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL),
-      submittedEmailPresent: Boolean(body.email),
-      emailMatch
-    });
+    const expected = process.env.ADMIN_PASSWORD || '';
     if (!emailMatch) {
+      console.info('[admin-login]', {
+        stage: 'email_check_failed',
+        adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL),
+        adminPasswordConfigured: Boolean(expected),
+        sessionSecretConfigured: Boolean(process.env.SESSION_SECRET),
+        submittedEmailPresent: Boolean(body.email),
+        emailMatch: false
+      });
       return json(403, { error: ACCESS_DENIED_MSG }, { 'Set-Cookie': makeCookie(COOKIE_NAME, '', 0) });
     }
-    const expected = process.env.ADMIN_PASSWORD || '';
-    if (!expected) return json(500, { error: 'ADMIN_PASSWORD is not configured.' });
+    if (!expected) {
+      console.info('[admin-login]', { stage: 'password_env_missing', adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL), emailMatch: true });
+      return json(500, { error: 'ADMIN_PASSWORD is not configured.' });
+    }
     if (!body.password || !safeTimingEqual(body.password, expected)) {
+      console.info('[admin-login]', { stage: 'password_check_failed', adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL), emailMatch: true });
       return json(401, { error: 'Invalid credentials.' });
     }
+    console.info('[admin-login]', { stage: 'login_success', adminEmailConfigured: Boolean(process.env.ADMIN_EMAIL), emailMatch: true });
     const token = createSessionToken(body.email);
     return json(200, { ok: true }, { 'Set-Cookie': makeCookie(COOKIE_NAME, token, 43200) });
   }
