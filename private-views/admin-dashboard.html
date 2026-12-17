@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Resume Management — Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0B0D10; color: #F1F3F5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    line-height: 1.6; padding: 2rem 5%;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
+  }
+  h1 { font-size: 1.35rem; font-weight: 600; }
+  .header-actions { display: flex; gap: 0.75rem; align-items: center; }
+  .panel {
+    background: #151921; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .panel h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; color: #F1F3F5; }
+  .meta { font-size: 0.85rem; color: #9BA3B0; margin-bottom: 1rem; }
+  .meta strong { color: #F1F3F5; font-weight: 500; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 6px; font-size: 0.84rem;
+    font-weight: 500; cursor: pointer; text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.12); background: #1A1F29; color: #F1F3F5;
+  }
+  .btn:hover { border-color: rgba(255,255,255,0.25); }
+  .btn-primary { background: #F1F3F5; color: #0B0D10; border-color: #F1F3F5; font-weight: 600; }
+  .btn-danger { color: #F87171; border-color: rgba(248,113,113,0.3); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  input[type="file"] { font-size: 0.85rem; color: #9BA3B0; }
+  .status-msg { font-size: 0.84rem; margin-top: 0.75rem; color: #60A5FA; }
+  .status-msg.err { color: #F87171; }
+  iframe {
+    width: 100%; height: 480px; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; background: #0B0D10; margin-top: 1rem;
+  }
+  .archive-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+  .archive-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.65rem 0.9rem; border-radius: 6px;
+    background: #11141A; border: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.84rem; flex-wrap: wrap; gap: 0.5rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Resume Management</h1>
+      <div class="meta" style="margin-bottom:0;">Private admin dashboard</div>
+    </div>
+    <div class="header-actions">
+      <a href="/" class="btn">View Portfolio</a>
+      <button type="button" id="logoutBtn" class="btn">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="panel">
+    <h2>Currently Published Resume</h2>
+    <div class="meta" id="publishedInfo">Loading...</div>
+    <div class="row">
+      <a href="/api/resume/download" target="_blank" rel="noopener noreferrer" class="btn" id="publicDownloadBtn">Test Public Download</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Upload New Resume (PDF Only, Max 5 MB)</h2>
+    <form id="uploadForm" class="row">
+      <input type="file" id="pdfFile" accept="application/pdf,.pdf" required>
+      <button type="submit" class="btn btn-primary">Upload Draft</button>
+    </form>
+    <div class="status-msg" id="uploadMsg"></div>
+  </div>
+
+  <div class="panel" id="draftPanel" style="display:none;">
+    <h2>Unpublished Draft Preview</h2>
+    <div class="meta" id="draftInfo"></div>
+    <div class="row">
+      <button type="button" id="publishBtn" class="btn btn-primary">Publish Resume</button>
+      <button type="button" id="deleteDraftBtn" class="btn btn-danger">Remove Draft</button>
+    </div>
+    <div class="status-msg" id="draftMsg"></div>
+    <iframe id="previewFrame" title="Unpublished Resume Preview"></iframe>
+  </div>
+
+  <div class="panel">
+    <h2>Private Version Archive</h2>
+    <div id="archiveContainer" class="meta">No archived versions yet.</div>
+  </div>
+</div>
+
+<script>
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString();
+  }
+  function fmtSize(bytes) {
+    if (!bytes) return '0 KB';
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  async function loadStatus() {
+    const res = await fetch('/api/admin/status');
+    if (res.status === 401) { window.location.reload(); return; }
+    const data = await res.json();
+
+    const pubEl = document.getElementById('publishedInfo');
+    if (data.published) {
+      pubEl.innerHTML = `<strong>${data.published.filename}</strong> · ${fmtSize(data.published.sizeBytes)} · Uploaded: ${fmtDate(data.published.uploadedAt)} · Published: ${fmtDate(data.published.publishedAt)}`;
+      document.getElementById('publicDownloadBtn').style.display = 'inline-flex';
+    } else {
+      pubEl.textContent = 'No resume is currently published.';
+      document.getElementById('publicDownloadBtn').style.display = 'none';
+    }
+
+    const draftPanel = document.getElementById('draftPanel');
+    if (data.draft) {
+      draftPanel.style.display = 'block';
+      document.getElementById('draftInfo').innerHTML = `<strong>${data.draft.filename}</strong> · ${fmtSize(data.draft.sizeBytes)} · Uploaded: ${fmtDate(data.draft.uploadedAt)}`;
+      document.getElementById('previewFrame').src = `/api/admin/preview?t=${Date.now()}`;
+    } else {
+      draftPanel.style.display = 'none';
+      document.getElementById('previewFrame').src = 'about:blank';
+    }
+
+    const archEl = document.getElementById('archiveContainer');
+    if (data.archive && data.archive.length > 0) {
+      archEl.innerHTML = '<ul class="archive-list">' + data.archive.map((item) => `
+        <li class="archive-item">
+          <span><strong>${item.filename}</strong> · ${fmtSize(item.sizeBytes)} · Archived: ${fmtDate(item.archivedAt)}</span>
+          <a href="/api/admin/archive/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="btn">Download</a>
+        </li>
+      `).join('') + '</ul>';
+    } else {
+      archEl.textContent = 'No archived versions yet.';
+    }
+  }
+
+  document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('uploadMsg');
+    msg.className = 'status-msg';
+    const fileInput = document.getElementById('pdfFile');
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      msg.className = 'status-msg err';
+      msg.textContent = 'Only PDF files are allowed.';
+      return;
+    }
+    msg.textContent = 'Uploading...';
+    const buf = await file.arrayBuffer();
+    const res = await fetch('/api/admin/upload', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/pdf',
+        'X-Filename': encodeURIComponent(file.name)
+      },
+      body: buf
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = 'status-msg err';
+      msg.textContent = data.error || 'Upload failed.';
+      return;
+    }
+    msg.textContent = 'Draft uploaded. Preview it below before publishing.';
+    fileInput.value = '';
+    await loadStatus();
+  });
+
+  document.getElementById('publishBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('draftMsg');
+    msg.className = 'status-msg';
+    const res = await fetch('/api/admin/publish', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = 'status-msg err';
+      msg.textContent = data.error || 'Publish failed.';
+      return;
+    }
+    msg.textContent = 'Resume published.';
+    await loadStatus();
+  });
+
+  document.getElementById('deleteDraftBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('draftMsg');
+    msg.className = 'status-msg';
+    const res = await fetch('/api/admin/draft', { method: 'DELETE' });
+    if (!res.ok) {
+      msg.className = 'status-msg err';
+      msg.textContent = 'Failed to remove draft.';
+      return;
+    }
+    msg.textContent = 'Draft removed.';
+    await loadStatus();
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await fetch('/api/admin/logout', { method: 'POST' });
+    window.location.reload();
+  });
+
+  loadStatus();
+</script>
+</body>
+</html>

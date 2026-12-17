@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin Sign In — Resume Management</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0B0D10; color: #F1F3F5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 1.5rem;
+  }
+  .card {
+    width: 100%; max-width: 400px;
+    background: #151921; border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 2rem;
+  }
+  h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.4rem; }
+  p { color: #9BA3B0; font-size: 0.875rem; margin-bottom: 1.5rem; }
+  label { display: block; font-size: 0.8rem; color: #9BA3B0; margin-bottom: 0.4rem; }
+  input[type="email"], input[type="password"] {
+    width: 100%; padding: 10px 12px; border-radius: 6px;
+    background: #0B0D10; color: #F1F3F5;
+    border: 1px solid rgba(255,255,255,0.12);
+    font-size: 0.9rem; margin-bottom: 1rem;
+  }
+  input:focus { outline: none; border-color: #60A5FA; }
+  .btn {
+    width: 100%; padding: 10px 16px; border-radius: 6px;
+    background: #F1F3F5; color: #0B0D10; font-weight: 600;
+    font-size: 0.875rem; border: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    text-decoration: none;
+  }
+  .btn:hover { opacity: 0.92; }
+  .btn-google {
+    background: #1A1F29; color: #F1F3F5;
+    border: 1px solid rgba(255,255,255,0.14);
+    margin-bottom: 1rem; font-weight: 500;
+  }
+  .divider {
+    text-align: center; font-size: 0.75rem; color: #6B7280;
+    margin: 0.75rem 0 1rem;
+  }
+  .error {
+    color: #F87171; font-size: 0.84rem; margin-top: 0.9rem;
+    padding: 0.65rem 0.8rem; border-radius: 6px;
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.25);
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Admin Sign In</h1>
+    <p>Authorized administrator access only.</p>
+
+    <div id="googleSection" style="display:none;">
+      <a href="/api/admin/google/start" class="btn btn-google">Sign in with Google</a>
+      <div class="divider">or sign in with email and password</div>
+    </div>
+
+    <form id="loginForm">
+      <label for="email">Admin Email</label>
+      <input type="email" id="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password">
+      <button type="submit" class="btn">Sign In</button>
+      <div class="error" id="errorMsg"></div>
+    </form>
+  </div>
+  <script>
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/auth-methods');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.googleEnabled) {
+            document.getElementById('googleSection').style.display = 'block';
+          }
+        }
+      } catch {}
+    })();
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('errorMsg');
+      err.style.display = 'none';
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          err.textContent = data.error || 'Authentication failed.';
+          err.style.display = 'block';
+          return;
+        }
+        window.location.reload();
+      } catch {
+        err.textContent = 'Network error. Please try again.';
+        err.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

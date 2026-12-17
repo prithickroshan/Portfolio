@@ -3,4 +3,7 @@ dist/
 build/
 .env
 .env.*
+!.env.example
 .DS_Store
+.private-storage/
+.netlify/
